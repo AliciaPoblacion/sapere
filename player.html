@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><title>Sapere · Grecia</title>
+<style>body{margin:0;background:#000}video,iframe{display:block;width:100vw;height:100vh;border:0}</style>
+<iframe id="yt" title="Sapere · Grecia" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<script>
+const frame=document.getElementById('yt')
+const base='https://www.youtube-nocookie.com/embed/LEQadYQRIns?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)
+frame.src=base
+let player,ready=false,queued=null
+let requested=null,watchdog
+function publish(t){parent.postMessage({sapereTime:t},location.origin)}
+function recover(t){
+ if(requested!==t || !ready)return
+ requested=null
+ player.loadVideoById({videoId:'LEQadYQRIns',startSeconds:t})
+}
+function jump(seconds){
+ clearTimeout(watchdog)
+ requested=seconds
+ publish(seconds)
+ watchdog=setTimeout(()=>recover(seconds),5500)
+ if(!ready){queued=seconds;return}
+ player.seekTo(seconds,true)
+ player.playVideo()
+}
+window.onYouTubeIframeAPIReady=()=>{
+ player=new YT.Player('yt',{events:{onReady(){
+  ready=true
+  if(queued!==null)jump(queued)
+  setInterval(()=>{
+
+   const time=player.getCurrentTime()
+   if(requested!==null){
+    if(time<requested+.05||time>requested+10||player.getPlayerState()!==1)return
+    clearTimeout(watchdog)
+    requested=null
+   }
+   publish(time)
+  },350)
+ }}})
+}
+window.addEventListener('message',event=>{
+ if(event.source!==parent||event.origin!==location.origin)return
+ const t=event.data?.sapereSeek
+ if(Number.isInteger(t)&&t>=0&&t<4652)jump(t)
+})
+parent.postMessage('sapere-player-ready',location.origin)
+</script>
+<script src="https://www.youtube.com/iframe_api" async></script></html>
