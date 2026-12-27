@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - run: |
           mkdir public
-          cp index.html player.html app.js style.css CNAME public/
+          cp index.html player.html app.js style.css CNAME robots.txt sitemap.xml public/
           cp -R media public/
           node agenda.mjs > public/sapere-agenda.json
       - uses: actions/upload-pages-artifact@v3

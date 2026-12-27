@@ -19,7 +19,7 @@ const rail=el('episodes')
 const cards=episodes.map((e,i)=>{
  const slide=el('card').content.firstElementChild.cloneNode(true)
  slide.setAttribute('aria-label',e.country)
- for(const [selector,key] of [['small','date'],['h4','question'],['p','description'],['.watch','action']]){
+ for(const [selector,key] of [['small','date'],['h4','question'],['p','description']]){
   slide.querySelector(selector).textContent=e[key]
  }
  const country=slide.querySelector('.country')
@@ -28,8 +28,10 @@ const cards=episodes.map((e,i)=>{
  const photo=slide.querySelector('.photo')
  photo.src=e.photo
  photo.alt=e.alt
- slide.querySelector('.cover').setAttribute('aria-label',e.action)
- slide.querySelectorAll('button').forEach(btn=>btn.onclick=()=>openChapter(e))
+ const watch=slide.querySelector('.watch')
+ watch.textContent=e.youtube?'Ver en YouTube':'Próximamente'
+ watch.disabled=!e.youtube
+ if(e.youtube)watch.onclick=()=>openChapter(e)
  slide.querySelector('a').onclick=()=>table(i)
  rail.append(slide)
  const dot=document.createElement('button')
@@ -62,7 +64,6 @@ const tabs=document.querySelectorAll('.tabs button')
 function table(i){
  const e=episodes[i]
  tabs.forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
- el('flavors').textContent=e.intro
  const buttons=e.foods.map(([name,src,clip],n)=>{
   const b=document.createElement('button')
   b.textContent=name
@@ -102,35 +103,34 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let dishVersion=0
 const viewer=document.querySelector('.dishFrame')
 const video=el('cooking')
-const modes=document.querySelectorAll('.dishMode button')
+let dishTimer, hovered=false, dishVisible=false
 function showMedia(index){
- viewer.scrollTo({left:index*viewer.clientWidth,behavior:reduced.matches?'instant':'smooth'})
+ viewer.classList.toggle('show-video',!!index)
  if(index)video.play().catch(()=>{})
- else video.pause()
+ else {video.pause();video.currentTime=0}
 }
-el('still').onclick=()=>showMedia(1)
-modes.forEach((b,i)=>b.onclick=()=>showMedia(i))
-viewer.onkeydown=e=>{
- if(e.target!==video&&['ArrowLeft','ArrowRight'].includes(e.key)){
-  e.preventDefault()
-  showMedia(e.key==='ArrowRight'?1:0)
- }
+function scheduleDish(){
+ clearTimeout(dishTimer)
+ if(reduced.matches||hovered||!dishVisible||document.hidden)return
+ showMedia(0)
+ dishTimer=setTimeout(()=>{
+  if(hovered||!dishVisible)return
+  showMedia(1)
+  dishTimer=setTimeout(scheduleDish,7000)
+ },4000)
 }
-function mediaState(index){
- modes.forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
- if(index)video.play().catch(()=>{})
- else video.pause()
-}
-viewer.onscroll=()=>{
- const isVideo=viewer.scrollLeft>viewer.clientWidth/2
- if(isVideo!==(modes[1].getAttribute('aria-pressed')==='true'))mediaState(+isVideo)
-}
-new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)video.pause()}).observe(viewer)
+viewer.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!reduced.matches){hovered=true;clearTimeout(dishTimer);showMedia(1)}})
+viewer.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hovered=false;scheduleDish()}})
+el('still').onclick=()=>{clearTimeout(dishTimer);showMedia(1);dishTimer=setTimeout(scheduleDish,7000)}
+new IntersectionObserver(([entry])=>{dishVisible=entry.isIntersecting;if(dishVisible)scheduleDish();else{clearTimeout(dishTimer);showMedia(0)}}).observe(viewer)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(dishTimer);showMedia(0)}else scheduleDish()})
 async function changeDish(src,name,clip){
- viewer.scrollLeft=0
- mediaState(0)
+ clearTimeout(dishTimer)
+ showMedia(0)
  video.src=clip
  video.setAttribute('aria-label',name)
+ if(dishVisible&&!hovered)scheduleDish()
+ else if(hovered)showMedia(1)
  el('still').setAttribute('aria-label','Ver vídeo · '+name)
 
  const version=++dishVersion
@@ -159,7 +159,7 @@ function openChapter(e){
  el('episode').classList.toggle('guided',!!e.youtube)
  if(!el('episode').open)el('episode').showModal()
  if(!e.youtube){
-  el('player').innerHTML='<div class="pending"><img src="'+e.photo+'" alt=""><p>'+e.description+'</p><a target="_blank" rel="noopener noreferrer" href="'+e.link+'">Ficha en Infinito Delicias ↗</a></div>'
+  el('player').innerHTML='<div class="pending"><img src="'+e.photo+'" alt=""><p>'+e.description+'</p><a target="_blank" rel="noopener noreferrer" href="'+e.link+'">Ficha en Infinito Delicias</a></div>'
   return
  }
  const frame=document.createElement('iframe')
@@ -189,7 +189,7 @@ function calendar(){
   const month=time.toLocaleString('es',{month:'long'})
   const row=document.createElement('div')
   row.className='event'
-  row.innerHTML='<time datetime="'+e.date+'"><b>'+time.getUTCDate()+'</b>'+month+'</time><span><strong>'+(i?'':'Siguiente · ')+e.season+' '+time.getUTCFullYear()+'</strong>'+(e.url?'<a target="_blank" rel="noopener noreferrer" href="'+e.url+'">Ver encuentro ↗</a>':'<small>Próximamente</small>')+'</span>'
+  row.innerHTML='<time datetime="'+e.date+'"><b>'+time.getUTCDate()+'</b>'+month+'</time><span><strong>'+(i?'':'Siguiente · ')+e.season+' '+time.getUTCFullYear()+'</strong>'+(e.url?'<a target="_blank" rel="noopener noreferrer" href="'+e.url+'">Ver encuentro</a>':'<small>Próximamente</small>')+'</span>'
   el('dates').append(row)
  }
  el('notice').textContent=upcoming.length?'Consulta la agenda oficial para confirmar fechas, horarios y reservas.':'Próximamente anunciaremos nuevas fechas.'
@@ -228,7 +228,7 @@ draw()
 requestAnimationFrame(tick)
 function pause(value){
  paused=value
- el('pause').textContent=value?'▶':'Ⅱ'
+ el('pause').innerHTML=value?'<span class="play-icon" aria-hidden="true"></span>':'<span class="pause-icon" aria-hidden="true"></span>'
  el('pause').setAttribute('aria-label',value?'Reanudar fotos':'Pausar fotos')
 }
 pause(paused)
@@ -264,11 +264,24 @@ strip.onkeydown=e=>{
  }
 }
 
+// Match the mascot's ink to the section behind it.
+function setVisitorColor(){
+ const r=visitor.getBoundingClientRect(), chapters=el('capitulos').getBoundingClientRect()
+ visitor.classList.toggle('on-wine',r.top+r.height/2>=chapters.top && r.top+r.height/2<=chapters.bottom)
+}
 // A brief visit at the edge of a photo, or just below a relevant action.
-const visitor=document.createElement('div'),bite=document.createElement('div')
+const visitor=document.createElement('div')
+const backTop=document.querySelector('.back-top')
+function updateBackTop(){
+ const atTop=window.scrollY<80
+ backTop.classList.toggle('is-hidden',atTop)
+ backTop.tabIndex=atTop?-1:0
+ backTop.setAttribute('aria-hidden',String(atTop))
+}
+updateBackTop()
+window.addEventListener('scroll',updateBackTop,{passive:true})
 visitor.className='visitor'
 visitor.setAttribute('aria-hidden','true')
-bite.className='bite'
 const poses=['media/food.png','media/point.png'].map(src=>{
  const im=new Image()
  im.alt=''
@@ -284,13 +297,13 @@ function visit(scrolled=false){
   const r=im.getBoundingClientRect()
   return r.bottom>85&&r.top<innerHeight-65&&r.right>innerWidth*.45&&r.left<innerWidth*.7
  })
- const allowInvite=performance.now()-lastInvite>=70000
+ const allowInvite=performance.now()-lastInvite>=70000 && !backTop.classList.contains('is-hidden')
  const snack=target&&!scrolled&&(!allowInvite||appearances%2===0)
  if(!snack&&!allowInvite)return
  if(!snack)lastInvite=performance.now()
  const watching=el('capitulos').getBoundingClientRect()
  const inChapters=watching.top<innerHeight*.65&&watching.bottom>innerHeight*.35
- const booking=scrolled&&!inChapters||appearances%3===1
+ const booking=scrolled&&!inChapters||appearances%3===1||inChapters&&!episodes[current].youtube
  const anchor=snack?target:booking?document.querySelector('header .pill'):inChapters?cards[current].querySelector('.watch'):document.querySelector('.hero a')
  appearances++
  visiting=true
@@ -298,8 +311,11 @@ function visit(scrolled=false){
  let gone=false,raf,escapeTimer
  const place=()=>{
   if(!snack){
-   visitor.style.left=(innerWidth-visitor.offsetWidth-22)+'px'
-   visitor.style.top=(innerHeight-visitor.offsetHeight-25)+'px'
+   const arrow=backTop.getBoundingClientRect()
+   const centeredLeft=arrow.left+(arrow.width-visitor.offsetWidth)/2
+   visitor.style.left=Math.min(centeredLeft, document.documentElement.clientWidth-visitor.offsetWidth-8)+'px'
+   visitor.style.top=(arrow.top-visitor.offsetHeight-18)+'px'
+   setVisitorColor()
    return
   }
   const r=anchor.getBoundingClientRect()
@@ -307,12 +323,8 @@ function visit(scrolled=false){
   const topEdge=snack&&r.bottom>innerHeight-56
   visitor.style.left=(x-visitor.offsetWidth*.85)+'px'
   visitor.style.top=(topEdge?r.top-visitor.offsetHeight+25:r.bottom+(snack?-22:2))+'px'
-  if(snack){
-   bite.style.left=(x-45)+'px'
-   bite.style.top=(topEdge?r.top-1:r.bottom-25)+'px'
-   bite.style.rotate=topEdge?'180deg':'0deg'
-   raf=requestAnimationFrame(place)
-  }
+  setVisitorColor()
+  raf=requestAnimationFrame(place)
  }
  visitor.replaceChildren(poses[snack?0:1])
  if(!snack){
@@ -326,27 +338,23 @@ function visit(scrolled=false){
  document.body.append(visitor)
  place()
  visitor.animate([{opacity:0,transform:'translateY(12px) scale(.8)'},{opacity:1,transform:'none'},{transform:'rotate(-9deg)'},{transform:snack?'translateY(-8px) rotate(9deg)':'translateY(-6px)'},{transform:'none'}],{duration:1200})
- const nibble=setTimeout(()=>{
-  if(!snack||gone)return
-  document.body.append(bite)
-  bite.animate([{transform:'scale(0)'},{transform:'scale(1)'}],240)
- },710)
  function run(ev){
   if(gone)return
   gone=true
-  clearTimeout(nibble)
   clearTimeout(escapeTimer)
   cancelAnimationFrame(raf)
   window.removeEventListener('pointermove',chase)
   window.removeEventListener('scroll',dismiss)
+  window.removeEventListener('scroll',setVisitorColor)
+  window.removeEventListener('resize',place)
   document.removeEventListener('pointerdown',dismiss)
-  if(bite.isConnected)bite.animate([{opacity:1},{opacity:0}],260).onfinish=()=>bite.remove()
   visitor.getAnimations().forEach(a=>a.cancel())
+  const departureArtwork=visitor.querySelector('img').src
   visitor.replaceChildren()
   visitor.removeAttribute('aria-hidden')
   const r=visitor.getBoundingClientRect()
   const dir=ev?(ev.clientX<r.left+r.width/2?1:-1):(r.left>innerWidth/2?1:-1)
-  sprint(dir,()=>{visitor.remove();visiting=false})
+  sprint(dir,departureArtwork,()=>{visitor.remove();visiting=false})
  }
  const chase=e=>{
   const r=visitor.getBoundingClientRect()
@@ -357,7 +365,8 @@ function visit(scrolled=false){
  }
  const dismiss=e=>{if(!e||e.type==='scroll'||!visitor.contains(e.target))run()}
  window.addEventListener('pointermove',chase)
- if(snack)window.addEventListener('scroll',dismiss,{passive:true})
+ window.addEventListener('scroll',snack?dismiss:setVisitorColor,{passive:true})
+ if(!snack)window.addEventListener('resize',place,{passive:true})
  document.addEventListener('pointerdown',dismiss)
  escapeTimer=setTimeout(dismiss,snack?3400:10500)
 }
@@ -428,53 +437,27 @@ function buildGuide(frame,url){
  window.addEventListener('message',followVideo)
 }
 
-// The sprout faces right in local coordinates. Mirror the whole rig once on departure.
-function sprint(direction,finish){
- const rig=document.createElementNS('http://www.w3.org/2000/svg','svg')
- rig.setAttribute('viewBox','0 0 90 124')
- rig.classList.add('runner')
- rig.innerHTML=`
- <g class="facing">
-  <g class="limbs" fill="none" stroke-width="6"><path/><path/><path/><path/></g>
-  <g class="inner" stroke="var(--cream)" fill="none" stroke-width="3"><path/><path/><path/><path/></g>
-  <g class="body">
-   <g class="leaves"><path d="M47 29Q45 18 39 15C24 19 18 6 16 2Q33 0 39 15M45 22Q46 17 51 14Q55 0 72 3Q67 17 51 14M47 29L45 22"/>
-    <path d="M39 15L29 9M51 14L60 8" fill="none"/></g>
-   <path d="M45 26C27 26 10 54 15 74C20 96 64 96 72 74C79 54 63 26 45 26Z"/>
-   <g fill="currentColor" color="var(--blue)"><circle cx="48" cy="51" r="1.25"/><circle cx="65" cy="51" r="1.25"/></g>
-   <path d="M53 56Q57 64 62 56M41 56l-2 3M44 56l-2 3M68 56l-1 2" fill="none"/>
-  </g>
-  <path class="arm" stroke-width="6" fill="none"/><path class="sleeve" stroke-width="3" stroke="var(--cream)" fill="none"/>
- </g>`
- visitor.replaceChildren(rig)
- rig.querySelector('.facing').setAttribute('transform',direction>0?'':'translate(90 0) scale(-1 1)')
- const body=rig.querySelector('.body'),leaves=rig.querySelector('.leaves')
- const paths=rig.querySelectorAll('.limbs path'),fills=rig.querySelectorAll('.inner path')
- const start=performance.now()
- function stride(now){
-  const t=Math.min(1,(now-start)/910),phase=t*6*Math.PI
-  const bounce=4*Math.cos(2*phase),swing=Math.sin(phase)
-  const move=(node,v)=>node.setAttribute('transform',v)
-  move(body,'translate(0 '+bounce+') rotate(9 45 82)')
-  move(leaves,'rotate('+(-12+Math.sin(phase*2-.5)*8)+' 46 27)')
-  // Each leg extends at contact, pushes back and folds during recovery.
-  for(let i=0;i<2;i++){
-   const a=phase+i*Math.PI,hip=38+i*11,y=85+bounce
-   const knee=hip+6+13*Math.sin(a+.55),ky=y+15-5*Math.sin(a+.55)
-   const foot=hip+21*Math.sin(a),fy=115-16*Math.max(0,Math.cos(a))-4*Math.abs(Math.sin(a))
-   const d='M'+hip+' '+y+' L'+knee+' '+ky+' L'+foot+' '+fy+' l7 -1'
-   paths[i].setAttribute('d',d);fills[i].setAttribute('d',d)
-  }
-  for(let i=0;i<2;i++){
-   const reach=(i?1:-1)*swing,x=i?32:67,y=68+bounce
-   const d='M'+x+' '+y+' q'+(-6+reach*24)+' 16 '+(reach*28)+' '+(6-reach*8)
-   paths[i+2].setAttribute('d',d);fills[i+2].setAttribute('d',d)
-   if(i)for(const arm of rig.querySelectorAll('.arm,.sleeve'))arm.setAttribute('d',d)
-  }
-  visitor.style.transform='translateX('+direction*(t*205+t*t*55)+'px)'
-  visitor.style.opacity=Math.min(1,(1-t)*5)
-  if(t<1)requestAnimationFrame(stride)
-  else{visitor.style.transform='';visitor.style.opacity='';finish()}
+// Keep the same illustrated mascot when it runs away.
+function sprint(direction,artwork,finish){
+ const rig=document.createElement('div')
+ rig.className='running-mascot'
+ for(const part of ['body','leg-left','leg-right']){
+  const img=new Image()
+  img.src=artwork;img.alt='';img.className=part
+  rig.append(img)
  }
- stride(start)
+ const originalDirection=artwork===poses[0].src?-1:1
+ rig.style.scale=direction===originalDirection?'1 1':'-1 1'
+ visitor.replaceChildren(rig)
+ const animation=visitor.animate([
+  {transform:'translateX(0)',opacity:1},
+  {transform:'translateX('+direction*200+'px)',opacity:1,offset:.75},
+  {transform:'translateX('+direction*260+'px)',opacity:0}
+ ],{duration:1100,easing:'ease-in'})
+ const colorTimer=setInterval(setVisitorColor,40)
+ animation.onfinish=()=>{clearInterval(colorTimer);finish()}
 }
+
+// Lock background scrolling while either modal is open.
+const modalObserver=new MutationObserver(()=>document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]')))
+document.querySelectorAll('dialog').forEach(dialog=>modalObserver.observe(dialog,{attributes:true,attributeFilter:['open']}))

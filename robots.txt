@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://somos-sapere.es/sitemap.xml
