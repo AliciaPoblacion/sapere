@@ -370,3 +370,6 @@ footer .partner-logo img{width:160px;height:auto}
 .hero-copy p{width:auto;max-width:none;margin:.4em 0;line-height:1.5}
 .hero-copy p:first-child{margin-bottom:.8em}
 @media(max-width:840px){.hero-copy{width:85vw}}
+@media(min-width:841px){
+ .hero-copy{width:min(38em,60vw)}
+}
