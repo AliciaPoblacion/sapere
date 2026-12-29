@@ -11,7 +11,7 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Logotipo de Sapere en granate sobre fondo crema">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Sapere","url":"https://somos-sapere.es/","inLanguage":"es","description":"Videopodcast en vivo con degustación sobre culturas, tradiciones y sabores.","creator":{"@type":"Person","name":"Alicia Población Brel"}}</script>
-<script defer src="app.js?v=mastica-tazon"></script><link rel="stylesheet" href="style.css?v=portada">
+<script defer src="app.js?v=revision3"></script><link rel="stylesheet" href="style.css?v=revision3">
 <body id="inicio">
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
@@ -20,6 +20,7 @@
 <main>
 <header><a href="#inicio"><img src="media/stamp.png" alt="Sapere" width="70"></a>
 <nav id="links"><a href="#proyecto">El proyecto</a><a href="#capitulos">Capítulos</a><a href="#mesa">La mesa</a><a href="#autora">La autora</a></nav>
+<div class="section-indicator"><button id="current-section" type="button" aria-controls="links" aria-expanded="false" aria-label="Abrir navegación de secciones"></button></div>
 <button class="pill" data-open="agenda">Asistir en directo</button>
 <button id="menu" aria-label="Menú" aria-expanded="false" aria-controls="links">☰</button></header>
 <div class="hero">
@@ -44,7 +45,7 @@
 <use href="#eat-art" clip-path="url(#eat-base)"/>
 <g class="mascot-cheek"><use href="#eat-art" clip-path="url(#eat-cheek)"/></g>
 </svg>
-<h1><img src="media/logo.svg" alt="Sapere"></h1>
+<h1 class="logo-stage"><button class="logo-peek" data-open="agenda" aria-label="Asistir en directo"><img src="media/point.png" alt=""></button><img class="logo-wordmark" src="media/logo.svg" alt="Sapere"><span class="logo-seated" aria-hidden="true"><svg viewBox="0 0 248 501"><use href="#cup-art" clip-path="url(#cup-main)"/><g class="cup-leg-one"><use href="#cup-art" clip-path="url(#cup-leg-one)"/></g><g class="cup-leg-two"><use href="#cup-art" clip-path="url(#cup-leg-two)"/></g><use href="#cup-art" clip-path="url(#cup-steam)"/></svg></span></h1>
 <div class="hero-copy"><p><strong>Un videopodcast en vivo con degustación</strong></p><p>Escuchar una charla sobre una cultura, sus tradiciones, sus leyendas, sus ingredientes</p><p>Probar en directo platos inspirados en los sabores de ese territorio</p></div>
 <div class="actions"><a class="pill" href="#capitulos">Explorar capítulos</a></div>
 </div>
@@ -67,7 +68,7 @@
 <g class="cup-leg-two"><use href="#cup-art" clip-path="url(#cup-leg-two)"/></g>
 <g class="cup-steam"><use href="#cup-art" clip-path="url(#cup-steam)"/></g>
 </svg><h3>En la mesa</h3>En la Cocina Plató de Infinito Delicias, en Madrid, cada pase llega durante la conversación. Puedes escuchar una historia sobre el olivo con el aceite todavía en el paladar.<br><button data-open="agenda">Cómo asistir</button></article>
-<article><img src="media/listen.png" alt=""><h3>En casa</h3>La conversación se graba en vídeo. Después del encuentro, puedes volver a verla en el canal de Infinito Delicias.<br><a href="#capitulos">Ver capítulos</a></article>
+<article><span class="listen-mascot"><img src="media/listen.png" alt=""><svg class="floating-notes" viewBox="0 0 100 130" aria-hidden="true"><svg class="music-note" x="12" y="12" width="19" height="24" viewBox="198 18 52 62"><image href="media/listen.png" width="293" height="501"/></svg><svg class="music-note" x="72" y="3" width="19" height="24" viewBox="198 18 52 62"><image href="media/listen.png" width="293" height="501"/></svg><svg class="music-note" x="3" y="43" width="15" height="19" viewBox="198 18 52 62"><image href="media/listen.png" width="293" height="501"/></svg></svg></span><h3>En casa</h3>La conversación se graba en vídeo. Después del encuentro, puedes volver a verla en el canal de Infinito Delicias.<br><a href="#capitulos">Ver capítulos</a></article>
 </div>
 </section>
 <section id="capitulos">
@@ -93,14 +94,14 @@
 
 </figure></div></section>
 <section id="autora" class="grid"><figure><img class="photo" src="media/alicia.jpg" alt="Alicia Población durante la grabación de Grecia"><span class="note"><img src="media/write.png" alt=""></span></figure>
-<article><h2><img src="media/author.svg" alt="La autora"></h2><h3>Alicia Población Brel</h3><p>Alicia Población lleva media vida orbitando entre escenarios, atriles, libros y charlas de sobremesa. Comunicadora por naturaleza, creó RECORDIS Podcast para romper las entrevistas en piloto automático. Ha trabajado en el departamento de comunicación de entidades como el Ministerio de Cultura, La Noche del Patrimonio, La Feria del Libro de Madrid o la Noche de los Libros, entre otras. Ahora, con SAPERE, lleva la sobremesa al espacio público para crear un tiempo compartido que dé lugar al pensamiento.</p><div class="contact-grid"><div class="socials" aria-label="Redes sociales"><span class="contact-label">Síguenos</span><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/somos.sapere/">@somos.sapere</a><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/aliciapoblacionbrel/">@aliciapoblacionbrel</a><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/recordispodcast/">@recordispodcast</a></div><div class="socials" aria-label="Contacto"><span class="contact-label">Escríbenos</span><a href="mailto:info@sapere.es">info@sapere.es</a></div></div></article></section>
+<article><h2><img src="media/author.svg" alt="La autora"></h2><h3>Alicia Población Brel</h3><p>Alicia Población lleva media vida orbitando entre escenarios, atriles, libros y <strong>charlas de sobremesa</strong>. Comunicadora por naturaleza, creó <a class="recordis-link" href="https://www.instagram.com/recordispodcast/" target="_blank" rel="noopener noreferrer"><strong>RECORDIS</strong></a> Podcast para romper las entrevistas en piloto automático. Ha trabajado en el departamento de comunicación de entidades como el <strong>Ministerio de Cultura</strong>, La Noche del Patrimonio, La Feria del Libro de Madrid o la Noche de los Libros, entre otras. Ahora, con <strong>SAPERE</strong>, lleva la sobremesa al espacio público para crear un <strong>tiempo compartido</strong> que dé lugar al <strong>pensamiento</strong>.</p><div class="contact-grid"><div class="socials" aria-label="Redes sociales"><span class="contact-label">Síguenos</span><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/somos.sapere/">@somos.sapere</a><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/aliciapoblacionbrel/">@aliciapoblacionbrel</a><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/recordispodcast/">@recordispodcast</a></div><div class="socials" aria-label="Contacto"><span class="contact-label">Escríbenos</span><a href="mailto:info@somos-sapere.es">info@somos-sapere.es</a></div></div></article></section>
 </main>
 <a class="back-top" href="#inicio" aria-label="Volver arriba">↑<span>Volver arriba</span></a>
 <footer><span>En colaboración con</span><a class="partner-logo" target="_blank" rel="noopener noreferrer" href="https://www.infinitodelicias.com/es/programa/sapere"><img src="media/infinito-delicias.png" alt="Infinito Delicias"></a></footer>
 
 <dialog id="agenda" aria-labelledby="attend"><form method="dialog"><button aria-label="Cerrar">×</button></form>
-<div class="heading"><img src="media/listen.png" alt=""><h3 id="attend">Asistir en directo</h3></div>
-<p>Conversación y degustación en la Cocina Plató de Infinito Delicias, calle de Juana Doña, 5, Madrid.</p>
+<div class="heading"><span class="listen-mascot"><img src="media/listen.png" alt=""><svg class="floating-notes" viewBox="0 0 100 130" aria-hidden="true"><svg class="music-note" x="12" y="12" width="19" height="24" viewBox="198 18 52 62"><image href="media/listen.png" width="293" height="501"/></svg><svg class="music-note" x="72" y="3" width="19" height="24" viewBox="198 18 52 62"><image href="media/listen.png" width="293" height="501"/></svg><svg class="music-note" x="3" y="43" width="15" height="19" viewBox="198 18 52 62"><image href="media/listen.png" width="293" height="501"/></svg></svg></span><div><h3 id="attend">Asistir en directo</h3><span class="free-attendance">La asistencia es <strong>gratuita</strong></span></div></div>
+<p>Conversación y degustación en la Cocina Plató de Infinito Delicias, calle de Juana Doña, 5, Madrid. <strong>Para asistir es necesario registrarse</strong>.</p>
 <div id="dates"></div><p id="notice"></p>
 <a class="pill" target="_blank" rel="noopener noreferrer" href="https://www.infinitodelicias.com/es/programa/sapere">Agenda de Infinito Delicias</a></dialog>
 <dialog id="episode" aria-label="Capítulo de Sapere"><form method="dialog"><button aria-label="Cerrar capítulo">×</button></form><div class="heading"><img src="media/mic.png" alt=""><strong id="episodeTitle"></strong></div><div class="screen"><div id="player"></div><aside id="guide" aria-label="Índice del vídeo"><div class="filter"><button aria-pressed="true">Conversación</button><button aria-pressed="false">Platos</button></div><div id="markers"></div></aside></div></dialog>

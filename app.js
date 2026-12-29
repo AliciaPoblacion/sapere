@@ -87,10 +87,12 @@ document.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>chapter(1-cu
 
 function toggle(open){
  el('menu').setAttribute('aria-expanded',open)
+ el('current-section').setAttribute('aria-expanded',open)
  el('menu').textContent=open?'×':'☰'
  el('links').classList.toggle('open',open)
 }
 el('menu').onclick=()=>toggle(!el('links').classList.contains('open'))
+el('current-section').onclick=()=>toggle(!el('links').classList.contains('open'))
 el('links').onclick=()=>toggle(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)})
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
@@ -103,35 +105,46 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let dishVersion=0
 const viewer=document.querySelector('.dishFrame')
 const video=el('cooking')
-let dishTimer, hovered=false, dishVisible=false
-function showMedia(index){
- viewer.classList.toggle('show-video',!!index)
- if(index)video.play().catch(()=>{})
- else {video.pause();video.currentTime=0}
+let hovered=false, dishVisible=false, manualPhoto=false, manualVideo=false
+function showMedia(showVideo){
+ const canPlay=showVideo && dishVisible && !document.hidden
+ viewer.classList.toggle('show-video',canPlay)
+ el('still').setAttribute('aria-label',(canPlay?'Ver foto · ':'Ver vídeo · ')+video.getAttribute('aria-label'))
+ if(canPlay){
+  video.play().catch(()=>{
+   viewer.classList.remove('show-video')
+   el('still').setAttribute('aria-label','Ver vídeo · '+video.getAttribute('aria-label'))
+  })
+ }else video.pause()
 }
-function scheduleDish(){
- clearTimeout(dishTimer)
- if(reduced.matches||hovered||!dishVisible||document.hidden)return
- showMedia(0)
- dishTimer=setTimeout(()=>{
-  if(hovered||!dishVisible)return
-  showMedia(1)
-  dishTimer=setTimeout(scheduleDish,7000)
- },4000)
+function updateDish(){
+ showMedia(!hovered&&!manualPhoto&&(!reduced.matches||manualVideo))
 }
-viewer.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!reduced.matches){hovered=true;clearTimeout(dishTimer);showMedia(1)}})
-viewer.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hovered=false;scheduleDish()}})
-el('still').onclick=()=>{clearTimeout(dishTimer);showMedia(1);dishTimer=setTimeout(scheduleDish,7000)}
-new IntersectionObserver(([entry])=>{dishVisible=entry.isIntersecting;if(dishVisible)scheduleDish();else{clearTimeout(dishTimer);showMedia(0)}}).observe(viewer)
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(dishTimer);showMedia(0)}else scheduleDish()})
+viewer.addEventListener('pointerenter',e=>{
+ if(e.pointerType==='mouse'){hovered=true;manualPhoto=false;updateDish()}
+})
+viewer.addEventListener('pointerleave',e=>{
+ if(e.pointerType==='mouse'){hovered=false;manualPhoto=false;updateDish()}
+})
+el('still').onclick=()=>{
+ if(hovered)return
+ manualPhoto=viewer.classList.contains('show-video')
+ manualVideo=!manualPhoto
+ updateDish()
+}
+new IntersectionObserver(([entry])=>{
+ dishVisible=entry.isIntersecting
+ if(dishVisible)updateDish()
+ else showMedia(false)
+},{threshold:.2}).observe(viewer)
+document.addEventListener('visibilitychange',updateDish)
+reduced.addEventListener('change',updateDish)
 async function changeDish(src,name,clip){
- clearTimeout(dishTimer)
- showMedia(0)
+ showMedia(false)
  video.src=clip
  video.setAttribute('aria-label',name)
- if(dishVisible&&!hovered)scheduleDish()
- else if(hovered)showMedia(1)
- el('still').setAttribute('aria-label','Ver vídeo · '+name)
+ manualPhoto=false
+ updateDish()
 
  const version=++dishVersion
  const old=el('dish')
@@ -189,7 +202,7 @@ function calendar(){
   const month=time.toLocaleString('es',{month:'long'})
   const row=document.createElement('div')
   row.className='event'
-  row.innerHTML='<time datetime="'+e.date+'"><b>'+time.getUTCDate()+'</b>'+month+'</time><span><strong>'+(i?'':'Siguiente · ')+e.season+' '+time.getUTCFullYear()+'</strong>'+(e.url?'<a target="_blank" rel="noopener noreferrer" href="'+e.url+'">Ver encuentro</a>':'<small>Próximamente</small>')+'</span>'
+  row.innerHTML='<time datetime="'+e.date+'"><b>'+time.getUTCDate()+'</b>'+month+'</time><span><strong>'+(i?'':'Siguiente · ')+e.season+' '+time.getUTCFullYear()+'</strong>'+(e.url?'<a target="_blank" rel="noopener noreferrer" href="'+e.url+'">Ver encuentro</a>':'<small>Registro próximamente</small>')+'</span>'
   el('dates').append(row)
  }
  el('notice').textContent=upcoming.length?'Consulta la agenda oficial para confirmar fechas, horarios y reservas.':'Próximamente anunciaremos nuevas fechas.'
@@ -320,21 +333,47 @@ function visit(scrolled=false){
   }
   const r=anchor.getBoundingClientRect()
   const x=snack?Math.max(50,Math.min(innerWidth-60,(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2)):r.right-22
-  const topEdge=snack&&r.bottom>innerHeight-56
-  visitor.style.left=(x-visitor.offsetWidth*.85)+'px'
-  visitor.style.top=(topEdge?r.top-visitor.offsetHeight+25:r.bottom+(snack?-22:2))+'px'
+  const headerBottom=document.querySelector('header').getBoundingClientRect().bottom
+  const above=r.top-visitor.offsetHeight-18
+  const below=r.bottom+18
+  const left=Math.max(8,Math.min(innerWidth-visitor.offsetWidth-8,x-visitor.offsetWidth*.85))
+  const blocked=top=>[...document.querySelectorAll('button, a')].some(item=>{
+   const box=item.getBoundingClientRect()
+   return box.width&&box.height&&getComputedStyle(item).visibility!=='hidden'&&left<box.right+8&&left+visitor.offsetWidth>box.left-8&&top<box.bottom+8&&top+visitor.offsetHeight>box.top-8
+  })
+  const top=[above,below].find(y=>y>=headerBottom+8&&y+visitor.offsetHeight<=innerHeight-8&&!blocked(y))
+  if(top===undefined){visitor.style.visibility='hidden';raf=requestAnimationFrame(place);return}
+  visitor.style.visibility=''
+  visitor.style.left=left+'px'
+  visitor.style.top=top+'px'
   setVisitorColor()
   raf=requestAnimationFrame(place)
  }
+ visitor.style.visibility=''
+ visitor.onclick=null
+ poses[1].onkeydown=null
  visitor.replaceChildren(poses[snack?0:1])
  if(!snack){
   const quip=document.createElement('button')
   quip.className='quip'
   quip.textContent=booking?'¡Psst! Pincha para reservar':inChapters?'¡Dale al capítulo!':'¿Vemos los capítulos?'
-  quip.onclick=()=>{dismiss();anchor.click()}
+  const activate=()=>{run();anchor.click()}
+  visitor.onclick=activate
+  const mascot=poses[1]
+  mascot.setAttribute('role','button')
+  mascot.setAttribute('tabindex','0')
+  mascot.setAttribute('aria-label',quip.textContent)
+  mascot.onkeydown=event=>{
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();activate()}
+  }
   visitor.removeAttribute('aria-hidden')
   visitor.append(quip)
- }else visitor.setAttribute('aria-hidden','true')
+ }else{
+  poses[0].removeAttribute('role')
+  poses[0].removeAttribute('tabindex')
+  poses[0].removeAttribute('aria-label')
+  visitor.setAttribute('aria-hidden','true')
+ }
  document.body.append(visitor)
  place()
  visitor.animate([{opacity:0,transform:'translateY(12px) scale(.8)'},{opacity:1,transform:'none'},{transform:'rotate(-9deg)'},{transform:snack?'translateY(-8px) rotate(9deg)':'translateY(-6px)'},{transform:'none'}],{duration:1200})
@@ -348,6 +387,7 @@ function visit(scrolled=false){
   window.removeEventListener('scroll',setVisitorColor)
   window.removeEventListener('resize',place)
   document.removeEventListener('pointerdown',dismiss)
+  visitor.onclick=null
   visitor.getAnimations().forEach(a=>a.cancel())
   const departureArtwork=visitor.querySelector('img').src
   visitor.replaceChildren()
@@ -370,12 +410,6 @@ function visit(scrolled=false){
  document.addEventListener('pointerdown',dismiss)
  escapeTimer=setTimeout(dismiss,snack?3400:10500)
 }
-setTimeout(()=>{visit();setInterval(()=>visit(),23000)},2800)
-window.addEventListener('scroll',()=>{
- clearTimeout(scrollTimer)
- scrollTimer=setTimeout(()=>visit(true),Math.max(700,13100-(performance.now()-lastVisit)))
-},{passive:true})
-
 const drawings={
  bread:'M6 32C2 22 17 10 30 10S48 20 44 31C39 41 10 42 6 32ZM14 17q5 1 6 6M22 13q6 2 7 7M31 13q6 2 6 6M10 32q13 6 29-1',
  oil:'M4 28Q24 35 44 28Q41 43 24 43T4 28ZM4 28Q7 22 19 23M44 28Q42 23 30 23M24 5C23 13 12 20 24 24C36 21 25 12 24 5ZM21 18l1 2',
@@ -461,3 +495,61 @@ function sprint(direction,artwork,finish){
 // Lock background scrolling while either modal is open.
 const modalObserver=new MutationObserver(()=>document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]')))
 document.querySelectorAll('dialog').forEach(dialog=>modalObserver.observe(dialog,{attributes:true,attributeFilter:['open']}))
+
+// Keep the navigation compact and identify the section at the top of the viewport.
+const header=document.querySelector('header')
+const sectionLinks=[...document.querySelectorAll('#links a')]
+const sections=sectionLinks.map(link=>document.querySelector(link.getAttribute('href')))
+function updateNavigation(){
+ const position=window.scrollY
+ header.classList.toggle('scrolled',position>80)
+ const marker=header.getBoundingClientRect().bottom+24
+ let active=-1
+ sections.forEach((section,index)=>{if(section.getBoundingClientRect().top<=marker)active=index})
+ sectionLinks.forEach((link,index)=>{
+  if(index===active)link.setAttribute('aria-current','location')
+  else link.removeAttribute('aria-current')
+ })
+ const indicator=el('current-section')
+ indicator.textContent=active<0?'':sectionLinks[active].textContent
+ indicator.parentElement.style.setProperty('--section-position',Math.max(0,active)*100/Math.max(1,sections.length-1)+'%')
+ indicator.parentElement.style.setProperty('--section-shift',-Math.max(0,active)*100/Math.max(1,sections.length-1)+'%')
+ indicator.parentElement.classList.toggle('has-section',active>=0)
+
+}
+window.addEventListener('scroll',updateNavigation,{passive:true})
+window.addEventListener('resize',updateNavigation)
+updateNavigation()
+
+// A brief greeting from behind the title while the cover is visible.
+const logoStage=document.querySelector('.logo-stage')
+let logoInView=false
+let peekTimer
+function scheduleLogoPeek(delay){
+ clearTimeout(peekTimer)
+ if(!logoInView||reduced.matches||document.hidden)return
+ peekTimer=setTimeout(()=>{
+  if(!logoInView||reduced.matches||document.hidden||document.querySelector('dialog[open]')){
+   scheduleLogoPeek(4000)
+   return
+  }
+  logoStage.classList.add('is-peeking')
+ },delay)
+}
+new IntersectionObserver(([entry])=>{
+ logoInView=entry.isIntersecting
+ if(logoInView)scheduleLogoPeek(3500)
+ else{
+  clearTimeout(peekTimer)
+  logoStage.classList.remove('is-peeking')
+ }
+},{threshold:.6}).observe(logoStage)
+logoStage.querySelector('.logo-peek').addEventListener('animationend',()=>{
+ logoStage.classList.remove('is-peeking')
+ scheduleLogoPeek(20000)
+})
+document.addEventListener('visibilitychange',()=>scheduleLogoPeek(3500))
+reduced.addEventListener('change',()=>{
+ if(reduced.matches)logoStage.classList.remove('is-peeking')
+ scheduleLogoPeek(3500)
+})
